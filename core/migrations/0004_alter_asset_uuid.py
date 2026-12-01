@@ -4,6 +4,17 @@ import uuid
 from django.db import migrations, models
 
 
+def deduplicate_uuids(apps, schema_editor):
+    Asset = apps.get_model('core', 'Asset')
+    seen = set()
+    for asset in Asset.objects.order_by('id'):
+        if asset.uuid is None or asset.uuid in seen:
+            asset.uuid = uuid.uuid4()
+            asset.save(update_fields=['uuid'])
+        else:
+            seen.add(asset.uuid)
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -11,6 +22,7 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        migrations.RunPython(deduplicate_uuids, migrations.RunPython.noop),
         migrations.AlterField(
             model_name='asset',
             name='uuid',
