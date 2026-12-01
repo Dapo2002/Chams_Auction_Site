@@ -68,7 +68,6 @@ class Asset(models.Model):
     help_text="Check to show highest bid and bid history on the frontend. Uncheck to hide them (Blind Auction mode)."
   )
 
-
 class Bid(models.Model):
   asset = models.ForeignKey(
       Asset, on_delete=models.CASCADE, related_name='bids'
@@ -81,10 +80,12 @@ class Bid(models.Model):
     ordering = ['-amount']
 
   def clean(self):
+    if not self.asset_id:
+      return
+
     if self.asset.is_closed:
       raise ValidationError('This auction is already closed.')
 
-    # Conditional validation based on Open vs Blind auction switch
     if self.asset.show_bids:
       current_high = self.asset.current_highest_bid
       min_required = current_high + self.asset.min_increment
@@ -95,7 +96,6 @@ class Bid(models.Model):
             f' Min Inc: ₦{self.asset.min_increment})'
         )
     else:
-      # Blind auction mode: only check against the starting price
       if self.amount < self.asset.starting_price:
         raise ValidationError(
             f'Bid must be at least the starting price (₦{self.asset.starting_price})'

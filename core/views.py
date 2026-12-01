@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from .models import Asset, Bid
-from django.contrib.auth.forms import UserCreationForm
+from decimal import Decimal, InvalidOperation
 from django.contrib.auth import login
 from .forms import CustomUserCreationForm
 
@@ -44,38 +44,38 @@ def auction_detail(request, pk):
             messages.error(request, 'This auction has ended.')
             return redirect('auction_detail', pk=pk)
 
-       # try:
-            # Convert input to float for numerical comparison
-        amount = float(request.POST.get('amount', 0))
+        raw_amount = request.POST.get('amount', '').strip()
+        try:
+            amount = Decimal(raw_amount)
+        except (InvalidOperation, TypeError):
+            messages.error(request, 'Please enter a valid numeric bid amount.')
+            return redirect('auction_detail', pk=pk)
 
             # Dynamic validation based on Open vs Blind auction switch
         if asset.show_bids:
-            min_required = float(asset.current_highest_bid) if asset.current_highest_bid else float(asset.starting_price)
-            if amount <= min_required:
-                messages.error(
-                    request,
-                    f'Your bid must be higher than the current highest bid (₦{min_required:,.2f}).'
-                )
-                return redirect('auction_detail', pk=pk)
-        else:
-                # Blind auction mode: must be at least the starting price
-            min_required = float(asset.starting_price)
+            min_required = asset.current_highest_bid + asset.min_increment
             if amount < min_required:
                 messages.error(
                     request,
-                    f'Your bid must be at least the starting price (₦{min_required:,.2f}).'
+                    f'Bid must be at least in increments of ₦{asset.min_increment:,.2f}'
+                )
+                return redirect('auction_detail', pk=pk)
+        else:
+            if amount < asset.starting_price:
+                messages.error(
+                    request,
+                    f'Your bid must be at least the starting price (₦{asset.starting_price:,.2f}).'
                 )
                 return redirect('auction_detail', pk=pk)
 
-            # Save the valid bid
-        Bid.objects.create(asset=asset, user=request.user, amount=amount)
-        messages.success(request, 'Bid placed successfully!')
-        return redirect('auction_detail', pk=pk)
+        try:
+            Bid.objects.create(asset=asset, user=request.user, amount=amount)
+            messages.success(request, 'Bid placed successfully!')
+        except ValidationError as e:
+            for err in e.messages:
+                messages.error(request, err)
 
-        #except ValueError:
-        messages.error(request, 'Please enter a valid numeric bid amount.')
-        #except Exception:
-        messages.error(request, 'Invalid bid submission. Please try again.')
+        return redirect('auction_detail', pk=pk)
 
     return render(
         request,
