@@ -35,21 +35,21 @@ def auction_list(request):
 
 
 @login_required
-def auction_detail(request, pk):
-    asset = get_object_or_404(Asset, pk=pk)
+def auction_detail(request, uuid):
+    asset = get_object_or_404(Asset, uuid=uuid)
     bids = asset.bids.all().order_by('-amount')
 
     if request.method == 'POST':
         if asset.is_closed:
             messages.error(request, 'This auction has ended.')
-            return redirect('auction_detail', pk=pk)
+            return redirect('auction_detail', uuid=uuid)
 
         raw_amount = request.POST.get('amount', '').strip()
         try:
             amount = Decimal(raw_amount)
         except (InvalidOperation, TypeError):
             messages.error(request, 'Please enter a valid numeric bid amount.')
-            return redirect('auction_detail', pk=pk)
+            return redirect('auction_detail', uuid=uuid)
 
             # Dynamic validation based on Open vs Blind auction switch
         if asset.show_bids:
@@ -59,14 +59,14 @@ def auction_detail(request, pk):
                     request,
                     f'Bid must be at least in increments of ₦{asset.min_increment:,.2f}'
                 )
-                return redirect('auction_detail', pk=pk)
+                return redirect('auction_detail', uuid=asset.uuid)
         else:
             if amount < asset.starting_price:
                 messages.error(
                     request,
                     f'Your bid must be at least the starting price (₦{asset.starting_price:,.2f}).'
                 )
-                return redirect('auction_detail', pk=pk)
+                return redirect('auction_detail', uuid=uuid)
 
         try:
             Bid.objects.create(asset=asset, user=request.user, amount=amount)
@@ -75,7 +75,7 @@ def auction_detail(request, pk):
             for err in e.messages:
                 messages.error(request, err)
 
-        return redirect('auction_detail', pk=pk)
+        return redirect('auction_detail', uuid=uuid)
 
     return render(
         request,

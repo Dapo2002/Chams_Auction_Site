@@ -23,7 +23,7 @@
                     {% endif %}
 
                     <p class="text-danger small">Ends: {{ asset.end_time|date:"M d, Y H:i" }}</p>
-                    <a href="{% url 'auction_detail' asset.pk %}" class="btn btn-primary w-100">View & Place Bid</a>
+                    <a href="{% url 'auction_detail' asset.uuid %}" class="btn btn-primary w-100">View & Place Bid</a>
                 </div>
             </div>
         </div>

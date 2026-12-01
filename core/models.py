@@ -1,4 +1,6 @@
 from decimal import Decimal
+
+import uuid
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -16,6 +18,7 @@ class Category(models.Model):
 
 
 class Asset(models.Model):
+  uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
   CONDITION_CHOICES = [
       ('EXCELLENT', 'Like New'),
       ('GOOD', 'Good / Minor Wear'),

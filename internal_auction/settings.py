@@ -1,13 +1,24 @@
 from pathlib import Path
 import os
 import dj_database_url
+from django.contrib import staticfiles
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-DEBUG = True
-ALLOWED_HOSTS = ['chams-auction-site.onrender.com', 'localhost', '127.0.0.1']
-SECRET_KEY = 'django-insecure-change-me-to-something-random-for-local-dev'
+DEBUG = os.environ.get('DJANGO_DEBUG', 'True').lower() == 'true'
+SECRET_KEY = os.environ.get(
+    'DJANGO_SECRET_KEY',
+    'django-insecure-dev-only-key',
+)
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.environ.get(
+        'DJANGO_ALLOWED_HOSTS',
+        'chams-auction-site.onrender.com,localhost,127.0.0.1',
+    ).split(',')
+    if h.strip()
+]
 # LOGIN_URL = '/admin/login/'
 
 INSTALLED_APPS = [
